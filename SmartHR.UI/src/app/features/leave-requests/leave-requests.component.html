@@ -1,0 +1,258 @@
+<div class="space-y-6">
+  <!-- Summary cards -->
+  <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <article class="card-surface border border-amber-500/30 bg-amber-500/10 p-5 dark:bg-amber-500/15">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-sm font-medium text-slate-500 dark:text-ink-muted">{{ 'leave.pending' | t }}</p>
+          <p class="mt-2 text-2xl font-bold text-ink-light dark:text-white">
+            {{ pendingCount() }}
+          </p>
+          <p class="mt-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
+            {{ 'leave.awaiting' | t }}
+          </p>
+        </div>
+        <span class="rounded-xl bg-amber-500/15 p-2.5 text-amber-500"><app-icon name="clock" [size]="22" /></span>
+      </div>
+    </article>
+
+    <article class="card-surface border border-emerald-500/30 bg-emerald-500/10 p-5 dark:bg-emerald-500/15">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-sm font-medium text-slate-500 dark:text-ink-muted">
+            {{ 'leave.approvedMonth' | t }}
+          </p>
+          <p class="mt-2 text-2xl font-bold text-ink-light dark:text-white">
+            {{ approvedThisMonth() }}
+          </p>
+          <p class="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            {{ 'leave.currentMonth' | t }}
+          </p>
+        </div>
+        <span class="rounded-xl bg-emerald-500/15 p-2.5 text-emerald-500"><app-icon name="check-circle" [size]="22" /></span>
+      </div>
+    </article>
+
+    <article class="card-surface border border-danger/30 bg-danger/10 p-5 dark:bg-danger/15">
+      <div class="flex items-start justify-between">
+        <div>
+          <p class="text-sm font-medium text-slate-500 dark:text-ink-muted">{{ 'leave.rejected' | t }}</p>
+          <p class="mt-2 text-2xl font-bold text-ink-light dark:text-white">
+            {{ rejectedCount() }}
+          </p>
+          <p class="mt-2 text-xs font-semibold text-danger">{{ 'leave.closed' | t }}</p>
+        </div>
+        <span class="rounded-xl bg-danger/15 p-2.5 text-danger"><app-icon name="x-circle" [size]="22" /></span>
+      </div>
+    </article>
+  </section>
+
+  <!-- Filters -->
+  <section class="card-surface p-4">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:min-w-[28rem]">
+        <select
+          [ngModel]="typeFilter()"
+          (ngModelChange)="typeFilter.set($event)"
+          class="rounded-xl border border-line-light bg-white px-3 py-2.5 text-sm text-ink-light outline-none focus:border-brand dark:border-line-dark dark:bg-surface-dark dark:text-ink-dark"
+        >
+          <option [value]="ALL">{{ 'leave.allTypes' | t }}</option>
+          @for (type of leaveTypes; track type) {
+            <option [value]="type">{{ typeLabel(type) }}</option>
+          }
+        </select>
+
+        <select
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event)"
+          class="rounded-xl border border-line-light bg-white px-3 py-2.5 text-sm text-ink-light outline-none focus:border-brand dark:border-line-dark dark:bg-surface-dark dark:text-ink-dark"
+        >
+          <option [value]="ALL">{{ 'leave.allStatus' | t }}</option>
+          @for (status of statusOptions; track status) {
+            <option [value]="status">{{ statusLabel(status) }}</option>
+          }
+        </select>
+      </div>
+
+      @if (actionMessage()) {
+        <p class="text-sm font-medium text-emerald-500" role="status">{{ actionMessage() }}</p>
+      }
+      @if (actionError()) {
+        <p class="text-sm font-medium text-danger" role="alert">{{ actionError() }}</p>
+      }
+    </div>
+  </section>
+
+  <!-- Desktop table -->
+  <section class="card-surface hidden overflow-hidden lg:block">
+    <div class="flex items-center justify-between border-b border-line-light px-5 py-4 dark:border-line-dark">
+      <div>
+        <h3 class="text-lg font-semibold text-ink-light dark:text-white">{{ 'leave.title' | t }}</h3>
+        <p class="text-sm text-slate-500 dark:text-ink-muted">
+          @if (loading()) {
+            {{ 'leave.loading' | t }}
+          } @else {
+            {{ filteredRequests().length }} {{ 'leave.listed' | t }}
+          }
+        </p>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="space-y-3 p-5">
+        @for (skeleton of [1, 2, 3, 4]; track skeleton) {
+          <div class="flex animate-pulse items-center gap-4">
+            <div class="h-10 w-10 rounded-full bg-slate-200 dark:bg-surface-dark"></div>
+            <div class="h-4 flex-1 rounded bg-slate-200 dark:bg-surface-dark"></div>
+            <div class="h-4 w-24 rounded bg-slate-200 dark:bg-surface-dark"></div>
+            <div class="h-4 w-28 rounded bg-slate-200 dark:bg-surface-dark"></div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead
+            class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-surface-dark dark:text-ink-muted"
+          >
+            <tr>
+              <th class="px-5 py-4 font-semibold">{{ 'leave.employee' | t }}</th>
+              <th class="px-5 py-4 font-semibold">{{ 'leave.type' | t }}</th>
+              <th class="px-5 py-4 font-semibold">{{ 'leave.duration' | t }}</th>
+              <th class="px-5 py-4 font-semibold">{{ 'common.status' | t }}</th>
+              <th class="px-5 py-4 font-semibold">{{ 'common.actions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of filteredRequests(); track row.id) {
+              <tr class="border-t border-line-light dark:border-line-dark">
+                <td class="px-5 py-4">
+                  <div class="flex items-center gap-3">
+                    <img
+                      [src]="avatarUrl(row.avatarSeed)"
+                      [alt]="row.employeeName"
+                      class="h-10 w-10 rounded-full bg-slate-200 dark:bg-surface-dark"
+                    />
+                    <div class="min-w-0">
+                      <p class="font-semibold text-ink-light dark:text-white">{{ row.employeeName }}</p>
+                      <p class="text-xs text-slate-500 dark:text-ink-muted">{{ row.department }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-5 py-4">
+                  <span class="status-badge" [ngClass]="leaveTypeClass(row.leaveType)">
+                    {{ typeLabel(row.leaveType) }}
+                  </span>
+                </td>
+                <td class="px-5 py-4 text-slate-600 dark:text-slate-300">
+                  {{ row.startDate }} — {{ row.endDate }}
+                  <span class="ml-1 text-xs text-slate-400">· {{ row.days }} {{ 'leave.days' | t }}</span>
+                </td>
+                <td class="px-5 py-4">
+                  <span class="status-badge" [ngClass]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+                </td>
+                <td class="px-5 py-4">
+                  @if (row.status === 'Pending') {
+                    <div class="flex gap-2">
+                      <button
+                        type="button"
+                        (click)="approve(row.id)"
+                        [disabled]="actionBusyId() === row.id"
+                        class="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-500 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                      >
+                      {{ 'leave.approve' | t }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="reject(row.id)"
+                      [disabled]="actionBusyId() === row.id"
+                      class="rounded-lg bg-danger/15 px-3 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger/25 disabled:opacity-50"
+                    >
+                      {{ 'leave.reject' | t }}
+                    </button>
+                    </div>
+                  } @else {
+                    <span class="text-slate-400">—</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-ink-muted">
+                  {{ 'leave.empty' | t }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- Mobile cards -->
+  <section class="space-y-3 lg:hidden">
+    @if (loading()) {
+      @for (skeleton of [1, 2, 3]; track skeleton) {
+        <article class="card-surface animate-pulse space-y-3 p-4">
+          <div class="h-4 w-1/2 rounded bg-slate-200 dark:bg-surface-dark"></div>
+          <div class="h-3 w-2/3 rounded bg-slate-200 dark:bg-surface-dark"></div>
+          <div class="h-8 w-full rounded bg-slate-200 dark:bg-surface-dark"></div>
+        </article>
+      }
+    } @else {
+      @for (row of filteredRequests(); track row.id) {
+        <article class="card-surface space-y-3 p-4">
+          <div class="flex items-start gap-3">
+            <img
+              [src]="avatarUrl(row.avatarSeed)"
+              [alt]="row.employeeName"
+              class="h-11 w-11 rounded-full bg-slate-200 dark:bg-surface-dark"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="font-semibold text-ink-light dark:text-white">{{ row.employeeName }}</p>
+                  <p class="text-xs text-slate-500 dark:text-ink-muted">{{ row.department }}</p>
+                </div>
+                <span class="status-badge" [ngClass]="statusClass(row.status)">{{ statusLabel(row.status) }}</span>
+              </div>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <span class="status-badge" [ngClass]="leaveTypeClass(row.leaveType)">
+                  {{ typeLabel(row.leaveType) }}
+                </span>
+                <span class="text-xs text-slate-500 dark:text-ink-muted">
+                  {{ row.startDate }} — {{ row.endDate }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          @if (row.status === 'Pending') {
+            <div class="flex gap-2">
+              <button
+                type="button"
+                (click)="approve(row.id)"
+                [disabled]="actionBusyId() === row.id"
+                class="flex-1 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-500 disabled:opacity-50"
+              >
+                {{ 'leave.approve' | t }}
+              </button>
+              <button
+                type="button"
+                (click)="reject(row.id)"
+                [disabled]="actionBusyId() === row.id"
+                class="flex-1 rounded-lg bg-danger/15 px-3 py-2 text-xs font-semibold text-danger disabled:opacity-50"
+              >
+                {{ 'leave.reject' | t }}
+              </button>
+            </div>
+          }
+        </article>
+      } @empty {
+        <div class="card-surface p-6 text-center text-sm text-slate-500 dark:text-ink-muted">
+          {{ 'leave.empty' | t }}
+        </div>
+      }
+    }
+  </section>
+</div>

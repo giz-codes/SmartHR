@@ -1,0 +1,194 @@
+<div class="space-y-6">
+  <!-- KPI Cards -->
+  <section class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    @for (kpi of kpis(); track kpi.label) {
+      <article class="card-surface border p-5" [ngClass]="kpiClass(kpi.tone)">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-sm font-medium text-slate-500 dark:text-ink-muted">{{ kpi.label }}</p>
+            <p class="mt-2 text-2xl font-bold tracking-tight text-ink-light dark:text-white">
+              {{ kpi.value }}
+            </p>
+            <p class="mt-2 text-xs font-semibold text-slate-500 dark:text-ink-muted">
+              {{ kpi.hint }}
+            </p>
+          </div>
+          <span class="rounded-xl p-2.5" [ngClass]="kpiIconClass(kpi.tone)"><app-icon [name]="kpi.icon" [size]="22" /></span>
+        </div>
+      </article>
+    }
+  </section>
+
+  <!-- Charts -->
+  <section class="grid grid-cols-1 gap-6 xl:grid-cols-5">
+    <article class="card-surface p-5 xl:col-span-3">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-semibold text-ink-light dark:text-white">
+            {{ 'perf.chartTitle' | t }}
+          </h3>
+          <p class="text-sm text-slate-500 dark:text-ink-muted">
+            {{ 'perf.chartSubtitle' | t }}
+          </p>
+        </div>
+        <span class="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+          {{ 'perf.badge' | t }}
+        </span>
+      </div>
+
+      <div class="relative h-80">
+        @if (!loading()) {
+          <canvas
+            baseChart
+            [data]="scoreChartData()"
+            [options]="scoreChartOptions"
+            type="bar"
+          ></canvas>
+        }
+      </div>
+    </article>
+
+    <article class="card-surface p-5 xl:col-span-2">
+      <div class="mb-4">
+        <h3 class="text-lg font-semibold text-ink-light dark:text-white">{{ 'perf.distribution' | t }}</h3>
+        <p class="text-sm text-slate-500 dark:text-ink-muted">{{ 'perf.band' | t }}</p>
+      </div>
+
+      <div class="relative mx-auto h-56 max-w-xs">
+        @if (!loading()) {
+          <canvas
+            baseChart
+            [data]="distributionChartData()"
+            [options]="distributionChartOptions"
+            type="doughnut"
+          ></canvas>
+        }
+      </div>
+
+      <div class="mt-4 space-y-3">
+        @for (performer of topPerformers(); track performer.rank) {
+          <div
+            class="flex items-center gap-3 rounded-xl border border-line-light bg-canvas-light p-3 dark:border-line-dark dark:bg-surface-dark"
+          >
+            <img
+              [src]="avatarUrl(performer.avatarSeed)"
+              [alt]="performer.name"
+              class="h-10 w-10 rounded-full bg-slate-200 dark:bg-surface-dark"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-semibold text-ink-light dark:text-white">
+                <span class="mr-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-brand/15 text-[11px] font-bold text-brand">{{ performer.rank }}</span>
+              {{ performer.name }}
+              </p>
+              <p class="truncate text-xs text-slate-500 dark:text-ink-muted">
+                {{ performer.department }}
+              </p>
+            </div>
+            <span class="status-badge bg-emerald-500/15 text-emerald-500">
+              {{ performer.score.toFixed(1) }}/10
+            </span>
+          </div>
+        }
+      </div>
+    </article>
+  </section>
+
+  <!-- Performance Table -->
+  <section class="card-surface overflow-hidden">
+    <div
+      class="flex items-center justify-between border-b border-line-light px-5 py-4 dark:border-line-dark"
+    >
+      <div>
+        <h3 class="text-lg font-semibold text-ink-light dark:text-white">{{ 'perf.reviews' | t }}</h3>
+        <p class="text-sm text-slate-500 dark:text-ink-muted">
+          @if (loading()) {
+            {{ 'perf.loading' | t }}
+          } @else {
+            {{ employees().length }} {{ 'perf.reviewsHint' | t }}
+          }
+        </p>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="space-y-3 p-5">
+        @for (skeleton of [1, 2, 3, 4]; track skeleton) {
+          <div class="flex animate-pulse items-center gap-4">
+            <div class="h-10 w-10 rounded-full bg-slate-200 dark:bg-surface-dark"></div>
+            <div class="h-4 flex-1 rounded bg-slate-200 dark:bg-surface-dark"></div>
+            <div class="h-4 w-20 rounded bg-slate-200 dark:bg-surface-dark"></div>
+            <div class="h-4 w-24 rounded bg-slate-200 dark:bg-surface-dark"></div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead
+            class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-surface-dark dark:text-ink-muted"
+          >
+            <tr>
+              <th class="px-5 py-4 font-semibold">{{ 'common.employee' | t }}</th>
+              <th class="px-5 py-4 font-semibold">{{ 'common.department' | t }}</th>
+              <th class="px-5 py-4 font-semibold">{{ 'perf.score' | t }}</th>
+              <th class="px-5 py-4 font-semibold">{{ 'perf.hireDate' | t }}</th>
+              <th class="px-5 py-4 font-semibold">{{ 'common.status' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (employee of employees(); track employee.id) {
+              <tr class="border-t border-line-light dark:border-line-dark">
+                <td class="px-5 py-4">
+                  <div class="flex items-center gap-3">
+                    <img
+                      [src]="avatarUrl(employee.avatarSeed)"
+                      [alt]="employee.name"
+                      class="h-10 w-10 rounded-full bg-slate-200 dark:bg-surface-dark"
+                    />
+                    <div class="min-w-0">
+                      <p class="font-semibold text-ink-light dark:text-white">{{ employee.name }}</p>
+                      <p class="text-xs text-slate-500 dark:text-ink-muted">{{ employee.title }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-5 py-4 text-slate-600 dark:text-slate-300">
+                  {{ employee.department }}
+                </td>
+                <td class="px-5 py-4">
+                  <div class="min-w-[10rem] space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="status-badge" [ngClass]="scoreClass(employee.score)">
+                        {{ employee.score.toFixed(1) }}/10
+                      </span>
+                    </div>
+                    <div class="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-surface-dark">
+                      <div
+                        class="h-full rounded-full transition-all"
+                        [ngClass]="scoreBarClass(employee.score)"
+                        [style.width]="scoreWidth(employee.score)"
+                      ></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-5 py-4 text-slate-600 dark:text-slate-300">
+                  {{ employee.hireDate }}
+                </td>
+                <td class="px-5 py-4">
+                  <span class="status-badge" [ngClass]="statusClass(employee.status)">
+                    {{ statusLabel(employee.status) }}
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="px-5 py-8 text-center text-sm text-slate-500 dark:text-ink-muted">
+                  {{ 'perf.empty' | t }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

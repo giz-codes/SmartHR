@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="SmartHR.Application/SmartHR.Application.csproj" />
+  <Project Path="SmartHR.Domain/SmartHR.Domain.csproj" />
+  <Project Path="SmartHR.Infrastructure/SmartHR.Infrastructure.csproj" />
+  <Project Path="SmartHR.Persistence/SmartHR.Persistence.csproj" />
+  <Project Path="SmartHR.WebApi/SmartHR.WebApi.csproj" />
+</Solution>

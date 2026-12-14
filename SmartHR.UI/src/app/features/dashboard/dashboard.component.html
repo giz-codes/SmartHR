@@ -1,0 +1,297 @@
+<div class="space-y-6">
+  <!-- KPI kartları -->
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+    @for (kpi of kpis(); track kpi.label) {
+      <article
+        class="card-surface relative flex items-center gap-4 overflow-hidden p-5 transition hover:-translate-y-0.5"
+        [class.kpi-danger]="kpi.accent === 'danger'"
+      >
+        <!-- Dekoratif mini çizgi (sparkline) -->
+        <svg
+          class="pointer-events-none absolute right-4 top-1/2 h-10 w-20 -translate-y-1/3 2xl:w-[5.5rem]"
+          viewBox="0 0 100 40"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient [attr.id]="'spark-fill-' + kpi.accent" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" [attr.stop-color]="sparkline(kpi.accent).color" stop-opacity="0.35" />
+              <stop offset="1" [attr.stop-color]="sparkline(kpi.accent).color" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient [attr.id]="'spark-line-' + kpi.accent" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" [attr.stop-color]="sparkline(kpi.accent).from" />
+              <stop offset="1" [attr.stop-color]="sparkline(kpi.accent).color" />
+            </linearGradient>
+          </defs>
+          <path [attr.d]="sparkline(kpi.accent).area" [attr.fill]="'url(#spark-fill-' + kpi.accent + ')'" />
+          <path
+            [attr.d]="sparkline(kpi.accent).line"
+            fill="none"
+            [attr.stroke]="'url(#spark-line-' + kpi.accent + ')'"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            vector-effect="non-scaling-stroke"
+          />
+        </svg>
+
+        <span
+          class="relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-lg"
+          [ngClass]="kpiIconClass(kpi.accent)"
+        >
+          <app-icon [name]="kpi.icon" [size]="24" />
+        </span>
+        <div class="relative z-10 min-w-0">
+          <p class="kpi-label truncate">{{ kpi.label }}</p>
+          <p class="mt-1 whitespace-nowrap text-2xl font-bold tracking-tight text-white">{{ loading() ? '—' : kpi.value }}</p>
+          <p class="mt-1 truncate text-xs text-ink-muted">{{ kpi.hint }}</p>
+        </div>
+      </article>
+    }
+  </section>
+
+  <!-- Departman dağılımı + risk analizi -->
+  <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+    <article class="card-surface p-5">
+      <div class="mb-4 flex items-start gap-3">
+        <span class="mt-0.5 h-10 w-1 shrink-0 rounded-full bg-gradient-to-b from-teal-400 to-brand" aria-hidden="true"></span>
+        <div>
+          <h3 class="text-lg font-semibold text-white">{{ 'dashboard.deptDistribution' | t }}</h3>
+          <p class="text-sm text-ink-muted">{{ 'dashboard.deptDistributionHint' | t }}</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-6 sm:flex-row sm:justify-around">
+        <div class="relative h-56 w-56 shrink-0">
+          @if (!loading()) {
+            <canvas
+              baseChart
+              [data]="departmentChartData()"
+              [options]="departmentChartOptions"
+              type="doughnut"
+            ></canvas>
+          }
+          <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <p class="text-3xl font-bold text-white">{{ loading() ? '—' : totalActive() }}</p>
+            <p class="text-xs font-medium text-ink-muted">{{ 'dashboard.summaryTotal' | t }}</p>
+          </div>
+        </div>
+
+        <ul class="w-full max-w-xs space-y-3">
+          @for (item of departmentLegend(); track item.label) {
+            <li class="flex items-center gap-3 text-sm">
+              <span class="h-3 w-3 shrink-0 rounded-full" [style.background-color]="item.color"></span>
+              <span class="min-w-0 flex-1 truncate text-slate-200">{{ item.label }}</span>
+              <span class="text-xs text-ink-muted">{{ item.count }}</span>
+              <span class="w-12 text-right font-semibold text-white">%{{ item.percent }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </article>
+
+    <article class="card-surface flex flex-col p-5">
+      <div class="mb-4 flex items-start gap-3">
+        <span class="rounded-xl bg-brand/15 p-2 text-brand-soft">
+          <app-icon name="shield" [size]="20" />
+        </span>
+        <div>
+          <h3 class="text-lg font-semibold text-white">{{ 'dashboard.churnPredictor' | t }}</h3>
+          <p class="text-sm text-ink-muted">{{ 'dashboard.churnPredictorHint' | t }}</p>
+        </div>
+      </div>
+
+      @if (focus(); as focus) {
+        <div class="grid flex-1 grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+          <div>
+            <div class="relative mx-auto h-36 w-full max-w-[240px]">
+              <canvas
+                baseChart
+                [data]="churnGaugeData()"
+                [options]="churnGaugeOptions"
+                type="doughnut"
+              ></canvas>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 text-center">
+                <p class="text-3xl font-bold text-white">%{{ focus.probability }}</p>
+                <p class="text-sm font-semibold" [ngClass]="levelTextClass(focus.level)">
+                  {{ levelLabel(focus.level) }} {{ 'dashboard.risk' | t }}
+                </p>
+              </div>
+            </div>
+            <p class="mt-3 text-center text-sm text-ink-muted">
+              {{ 'dashboard.focusProfile' | t }}:
+              <span class="font-semibold text-white">{{ focus.name }}</span>
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-danger/20 bg-gradient-to-br from-danger/10 to-transparent p-4">
+            <h4 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
+              <app-icon name="alert" [size]="16" class="text-danger" />
+              {{ 'dashboard.riskFactors' | t }}
+            </h4>
+            <ul class="space-y-2">
+              @for (factor of focus.factors; track factor.label) {
+                <li class="flex items-center justify-between gap-2 text-sm">
+                  <span class="min-w-0">
+                    <span class="block truncate font-medium text-slate-200">{{ factor.label }}</span>
+                    <span class="block text-xs leading-snug text-ink-muted">
+                      {{ factor.detail }} · +{{ factor.points }} {{ 'risk.points' | t }}
+                    </span>
+                  </span>
+                  <span class="status-badge shrink-0" [ngClass]="levelClass(factor.severity)">
+                    {{ levelLabel(factor.severity) }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      } @else {
+        <p class="py-10 text-center text-sm text-ink-muted">
+          {{ (loading() ? 'common.loading' : 'dashboard.noProfile') | t }}
+        </p>
+      }
+    </article>
+  </section>
+
+  <!-- Departman özet tablosu (canlı: GET /api/dashboard/department-summary) -->
+  <section class="card-surface overflow-hidden">
+    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-white/5 px-5 py-4">
+      <div class="flex items-start gap-3">
+        <span class="rounded-xl bg-brand/15 p-2 text-brand-soft">
+          <app-icon name="layers" [size]="20" />
+        </span>
+        <div>
+          <h3 class="text-lg font-semibold text-white">{{ 'dashboard.deptSummary' | t }}</h3>
+          <p class="text-sm text-ink-muted">{{ 'dashboard.deptSummaryHint' | t }}</p>
+        </div>
+      </div>
+      <span
+        class="status-badge gap-1.5"
+        [ngClass]="summaryIsLive() ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'"
+      >
+        <span class="h-1.5 w-1.5 rounded-full" [ngClass]="summaryIsLive() ? 'bg-emerald-400' : 'bg-amber-400'"></span>
+        {{ (summaryIsLive() ? 'dashboard.liveBadge' : 'dashboard.offlineBadge') | t }}
+      </span>
+    </div>
+
+    @if (loading()) {
+      <p class="py-10 text-center text-sm text-ink-muted">{{ 'common.loading' | t }}</p>
+    } @else if (summaryRows().length === 0) {
+      <p class="py-10 text-center text-sm text-ink-muted">{{ 'dashboard.summaryEmpty' | t }}</p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[860px] text-left text-sm">
+          <thead class="bg-white/[0.03] text-xs uppercase tracking-wide text-ink-muted">
+            <tr>
+              <th class="px-5 py-3 font-semibold">{{ 'dashboard.colDepartment' | t }}</th>
+              <th class="px-5 py-3 text-center font-semibold">{{ 'dashboard.colEmployees' | t }}</th>
+              <th class="px-5 py-3 font-semibold">{{ 'dashboard.colPerformance' | t }}</th>
+              <th class="px-5 py-3 text-center font-semibold">{{ 'dashboard.colTenure' | t }}</th>
+              <th class="px-5 py-3 font-semibold">{{ 'dashboard.colLeave' | t }}</th>
+              <th class="px-5 py-3 font-semibold">{{ 'dashboard.colRisk' | t }}</th>
+              <th class="px-5 py-3 text-center font-semibold">{{ 'dashboard.colHighRisk' | t }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5">
+            @for (row of summaryRows(); track row.departmentId) {
+              <tr class="transition hover:bg-white/[0.03]">
+                <td class="px-5 py-3.5">
+                  <div class="flex items-center gap-3">
+                    <span
+                      class="h-2.5 w-2.5 shrink-0 rounded-full"
+                      [style.background-color]="departmentColor(row.departmentName)"
+                    ></span>
+                    <div class="min-w-0">
+                      <p class="truncate font-semibold text-white">{{ row.departmentName }}</p>
+                      @if (row.budget > 0) {
+                        <p class="truncate text-xs text-ink-muted">
+                          {{ 'dashboard.budget' | t }}: {{ formatCurrency(row.budget) }}
+                        </p>
+                      }
+                    </div>
+                  </div>
+                </td>
+                <td class="px-5 py-3.5 text-center text-base font-semibold text-white">{{ row.activeEmployeeCount }}</td>
+                <td class="px-5 py-3.5">
+                  @if (row.averagePerformance !== null) {
+                    <div class="flex items-center gap-3">
+                      <div class="h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
+                        <div
+                          class="h-full rounded-full"
+                          [ngClass]="performanceBarClass(row.averagePerformance)"
+                          [style.width.%]="row.averagePerformance * 10"
+                        ></div>
+                      </div>
+                      <span class="font-semibold text-white">{{ row.averagePerformance.toFixed(1) }}</span>
+                    </div>
+                  } @else {
+                    <span class="text-xs text-ink-muted">{{ 'employees.noData' | t }}</span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-center text-slate-200">
+                  {{ row.averageTenureMonths }} {{ 'dashboard.months' | t }}
+                </td>
+                <td class="px-5 py-3.5">
+                  <div class="flex flex-wrap gap-1.5">
+                    <span class="status-badge bg-amber-500/15 text-amber-300">
+                      {{ row.pendingLeaveRequests }} {{ 'dashboard.pending' | t }}
+                    </span>
+                    <span class="status-badge bg-sky-500/15 text-sky-300">
+                      {{ row.onLeaveToday }} {{ 'dashboard.onLeaveToday' | t }}
+                    </span>
+                  </div>
+                  <p class="mt-1 text-xs text-ink-muted">
+                    {{ format('dashboard.leaveDaysYear', row.approvedLeaveDaysThisYear) }}
+                  </p>
+                </td>
+                <td class="px-5 py-3.5">
+                  @if (row.averageRisk !== null) {
+                    <div class="flex items-center gap-2">
+                      <span class="w-10 font-semibold" [ngClass]="levelTextClass(riskLevelOf(row.averageRisk))">
+                        %{{ row.averageRisk }}
+                      </span>
+                      <span class="status-badge" [ngClass]="levelClass(riskLevelOf(row.averageRisk))">
+                        {{ levelLabel(riskLevelOf(row.averageRisk)) }}
+                      </span>
+                    </div>
+                  } @else {
+                    <span class="text-xs text-ink-muted">{{ 'employees.noData' | t }}</span>
+                  }
+                </td>
+                <td class="px-5 py-3.5 text-center">
+                  <span
+                    class="inline-flex min-w-[2rem] justify-center rounded-lg px-2 py-1 text-sm font-bold"
+                    [ngClass]="row.highRiskCount > 0 ? 'bg-danger/15 text-red-300' : 'bg-white/5 text-ink-muted'"
+                  >
+                    {{ row.highRiskCount }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot class="border-t border-white/10 bg-white/[0.03] text-sm">
+            <tr>
+              <td class="px-5 py-3 font-semibold text-white">{{ 'dashboard.summaryTotal' | t }}</td>
+              <td class="px-5 py-3 text-center font-semibold text-white">{{ summaryTotals().employees }}</td>
+              <td class="px-5 py-3 font-semibold text-white">
+                {{ summaryTotals().averagePerformance !== null ? summaryTotals().averagePerformance!.toFixed(1) : '—' }}
+              </td>
+              <td class="px-5 py-3 text-center text-slate-200">
+                {{ summaryTotals().averageTenure }} {{ 'dashboard.months' | t }}
+              </td>
+              <td class="px-5 py-3 text-xs text-ink-muted">
+                {{ summaryTotals().pending }} {{ 'dashboard.pending' | t }} ·
+                {{ summaryTotals().onLeave }} {{ 'dashboard.onLeaveToday' | t }}
+              </td>
+              <td class="px-5 py-3 font-semibold text-white">
+                {{ summaryTotals().averageRisk !== null ? '%' + summaryTotals().averageRisk : '—' }}
+              </td>
+              <td class="px-5 py-3 text-center font-semibold text-white">{{ summaryTotals().highRisk }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </section>
+</div>

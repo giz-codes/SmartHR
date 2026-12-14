@@ -1,0 +1,154 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* SmartHR tek tema olarak koyu lacivert / mor görünümle yayınlanır. */
+:root,
+html.dark {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  @apply font-sans text-ink-dark antialiased;
+  background-color: #0b0e1a;
+  background-image:
+    radial-gradient(1100px 520px at 85% -12%, rgba(99, 102, 241, 0.2), transparent 62%),
+    radial-gradient(900px 520px at 20% 110%, rgba(139, 92, 246, 0.12), transparent 60%),
+    linear-gradient(180deg, #0d1022 0%, #0b0e1a 100%);
+  background-attachment: fixed;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3b3f6b transparent;
+}
+
+select option {
+  background-color: #141832;
+  color: #f1f5f9;
+}
+
+@layer components {
+  .card-surface {
+    @apply rounded-2xl border shadow-card;
+    border-color: rgba(99, 102, 241, 0.16);
+    background-image: linear-gradient(180deg, rgba(27, 32, 66, 0.82) 0%, rgba(18, 22, 46, 0.82) 100%);
+    backdrop-filter: blur(10px);
+  }
+
+  .kpi-label {
+    @apply text-sm font-medium text-ink-muted;
+  }
+
+  .kpi-value {
+    @apply mt-2 text-3xl font-bold tracking-tight text-white;
+  }
+
+  .status-badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+
+  .kpi-danger {
+    @apply ring-1 ring-danger/40;
+    border-color: rgba(239, 68, 68, 0.45) !important;
+    background-image: linear-gradient(135deg, rgba(127, 29, 29, 0.55) 0%, rgba(40, 18, 46, 0.85) 100%);
+  }
+
+  .kpi-danger .kpi-label {
+    @apply text-red-200;
+  }
+
+  .kpi-danger .kpi-value {
+    @apply text-white;
+  }
+
+  .employee-card {
+    @apply rounded-xl border p-4 shadow-card transition hover:-translate-y-0.5;
+    border-color: rgba(99, 102, 241, 0.16);
+    background-image: linear-gradient(180deg, rgba(27, 32, 66, 0.82) 0%, rgba(18, 22, 46, 0.82) 100%);
+  }
+
+  .employee-card:hover {
+    border-color: rgba(99, 102, 241, 0.4);
+  }
+
+  .form-input {
+    @apply w-full rounded-xl border border-line-dark bg-surface-dark/70 px-3 py-2.5 text-sm text-ink-dark outline-none transition placeholder:text-slate-500 focus:border-brand focus:ring-2 focus:ring-brand/25 disabled:opacity-60;
+  }
+
+  /* Birincil buton: indigo → mor gradyan */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-glow transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70;
+    background-image: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+  }
+
+  /* Sidebar: dalga ve çizgi desenli arka plan (tüm sayfalarda) */
+  .sidebar-surface {
+    background-color: #0f1229;
+    background-image:
+      url('/images/sidebar-waves.svg'),
+      linear-gradient(180deg, #13163a 0%, #0f1229 45%, #0c0f24 100%);
+    background-repeat: no-repeat, no-repeat;
+    background-position: bottom center, center;
+    background-size: 100% auto, cover;
+  }
+
+  .nav-active {
+    @apply text-white shadow-glow;
+    background-image: linear-gradient(90deg, rgba(99, 102, 241, 0.95) 0%, rgba(139, 92, 246, 0.85) 100%);
+  }
+
+  /* Sayfa başlığı alanı */
+  .page-hero {
+    @apply relative overflow-hidden border-b;
+    border-color: rgba(99, 102, 241, 0.14);
+    background-image:
+      radial-gradient(600px 220px at 90% 0%, rgba(99, 102, 241, 0.22), transparent 70%),
+      linear-gradient(90deg, rgba(15, 18, 41, 0.92) 0%, rgba(20, 24, 56, 0.75) 100%);
+  }
+}
+
+/* Kontrol Paneli sayfa dokusu: sağ üstte ağ deseni.
+   Ayrı bir kutu değildir; içerik sütununun arka plan katmanındadır ve
+   radyal maske ile sol, alt ve üst kenarlardan arka plana erir. */
+.page-network {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
+  width: min(900px, 72%);
+  height: 380px;
+  pointer-events: none;
+  background: url('/images/dashboard-network.svg') no-repeat right top / cover;
+  -webkit-mask-image: radial-gradient(ellipse 100% 100% at 100% 0%, #000 30%, rgba(0, 0, 0, 0.6) 55%, transparent 85%);
+  mask-image: radial-gradient(ellipse 100% 100% at 100% 0%, #000 30%, rgba(0, 0, 0, 0.6) 55%, transparent 85%);
+}
+
+/* Giriş ekranı dokusu: tüm arka plana yayılan ince ağ deseni.
+   Düşük opaklıktadır; giriş kartının çevresinde neredeyse kaybolur ve
+   yumuşak indigo/mor ışıklarla arka plana karışır (kutu/çerçeve yok). */
+.login-network {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 10%, rgba(99, 102, 241, 0.18), transparent 70%),
+    radial-gradient(ellipse 55% 50% at 88% 92%, rgba(139, 92, 246, 0.14), transparent 70%);
+}
+
+.login-network::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background: url('/images/login-network.svg') no-repeat center / cover;
+  -webkit-mask-image: radial-gradient(ellipse 34% 42% at 50% 50%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.08) 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 34% 42% at 50% 50%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.08) 55%, #000 100%);
+}

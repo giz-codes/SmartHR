@@ -1,0 +1,52 @@
+<div class="flex h-screen overflow-hidden">
+  <app-sidebar (openProfile)="profileOpen.set(true)" />
+  <div class="relative isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    @if (isDashboard()) {
+      <!-- Sayfa dokusu: sağ üstte, kenarları arka plana eriyen ağ deseni (kutu/çerçeve yok) -->
+      <div class="page-network" aria-hidden="true"></div>
+    }
+
+    <app-header
+      [title]="pageTitle()"
+      [subtitle]="pageSubtitle()"
+      [icon]="pageIcon()"
+      [showIllustration]="isDashboard()"
+    />
+
+    @if (apiConnection.isOffline()) {
+      <div
+        class="flex items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-6 py-2.5 text-sm text-amber-200"
+        role="status"
+      >
+        <p class="flex items-center gap-2 font-medium">
+          <app-icon name="alert" [size]="18" />
+          {{ 'layout.offlineBanner' | t }}
+        </p>
+        <div class="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            (click)="reload()"
+            class="rounded-lg px-2 py-1 text-xs font-semibold transition hover:bg-amber-500/20"
+          >
+            {{ 'layout.retry' | t }}
+          </button>
+          <button
+            type="button"
+            (click)="apiConnection.dismiss()"
+            class="rounded-lg px-2 py-1 text-xs font-semibold transition hover:bg-amber-500/20"
+          >
+            {{ 'layout.dismiss' | t }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <main class="min-h-0 flex-1 overflow-y-auto p-6 lg:px-8">
+      <router-outlet />
+    </main>
+  </div>
+
+  @if (profileOpen()) {
+    <app-profile-modal (closed)="profileOpen.set(false)" />
+  }
+</div>
